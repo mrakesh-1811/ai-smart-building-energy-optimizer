@@ -57,3 +57,24 @@ through an interactive cloud-hosted dashboard.
 - Cloud-hosted Streamlit dashboard
 
 > Simulation-based prototype. Not validated for real HVAC control.
+
+## 📸 Application Screenshots
+
+### Interactive Dashboard
+
+![Dashboard](reports/dashboard.png)
+
+### Energy Prediction
+
+![Energy Results](reports/energy-results.png)
+
+### HVAC Optimization
+
+![Optimization](reports/optimization.png)
+
+## 📊 Model Performance
+
+![Actual vs Predicted](reports/predictions.png)
+
+![Feature Importance](reports/importance.png)
+
