@@ -385,72 +385,185 @@ c4.metric(
 # 3D ARCHITECTURAL BUILDING
 # ==================================================
 
-left, right = st.columns([2, 1])
+
+# ==================================================
+# PROFESSIONAL 3D ARCHITECTURAL DASHBOARD
+# ==================================================
+
+from html import escape
+
+st.markdown("""
+<style>
+.floor-card {
+    background: linear-gradient(135deg,
+        #111c30, #0d1526);
+    border: 1px solid #263449;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+}
+.floor-number {
+    color: #22d3ee;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+.floor-name {
+    color: #f1f5f9;
+    font-size: 16px;
+    font-weight: 600;
+}
+.floor-details {
+    color: #94a3b8;
+    font-size: 12px;
+}
+.floor-progress {
+    background: #263449;
+    height: 6px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+</style>
+""", unsafe_allow_html=True)
+
+left, right = st.columns([1.8, 1], gap="large")
 
 with left:
 
+    st.markdown("### 🏢 Interactive 3D Building")
+
+    fig = architectural_building(
+        architecture, hour
+    )
+
+    fig.update_layout(
+        height=760,
+        title=None,
+        margin=dict(l=0, r=0, t=10, b=30),
+        uirevision="building-camera"
+    )
+
     st.plotly_chart(
-        architectural_building(
-            architecture,
-            hour
-        ),
-        use_container_width=True
+        fig,
+        use_container_width=True,
+        config={
+            "displaylogo": False,
+            "scrollZoom": True
+        }
+    )
+
+    st.caption(
+        "Rotate • Zoom • Inspect individual floors"
     )
 
 with right:
 
-    st.subheader("🏗️ Building Information")
-
-    st.markdown(f"""
-    **Building category:** {building_type}
-
-    **Number of floors:** 5
-
-    **Simulated capacity:** {total_capacity} people
-
-    **Current occupants:** {total_people}
-
-    **Current utilization:** {occupancy_rate:.1f}%
-
-    **Selected hour:** {hour:02d}:00
-    """)
-
-    st.markdown("### Occupancy Colour Guide")
-
-    st.markdown("""
-    🟢 **Low:** Below 40%
-
-    🟡 **Moderate:** 40% to below 80%
-
-    🔴 **High:** 80% and above
-    """)
+    st.markdown("### Floor Intelligence")
 
     st.caption(
-        "Window colours represent occupancy "
-        "utilization, not lighting intensity "
-        "or energy efficiency."
+        f"{building_type} | {hour:02d}:00"
     )
 
-    st.markdown("### Architectural Elements")
+    for _, row in current.iloc[::-1].iterrows():
 
-    st.markdown("""
-    - Foundation and floor slabs
-    - Structural columns
-    - Windows and entrance
-    - Rooftop equipment
-    - Illustrative solar panels
-    """)
+        utilization = float(row["utilization"])
+        occupants = int(row["occupants"])
+        capacity = int(row["capacity"])
+        lighting = float(row["lighting_kw"])
 
-    st.caption(
-        "Conceptual geometry only. "
-        "Not a structural engineering design."
-    )
+        floor = escape(str(row["floor"]))
+        usage = escape(str(row["usage"]))
 
-st.info(
-    "🖱️ Drag to rotate the building. "
-    "Scroll to zoom. Hover over the windows "
-    "to inspect individual floor information."
+        if utilization >= 80:
+            color = "#ef4444"
+            status = "HIGH OCCUPANCY"
+
+        elif utilization >= 40:
+            color = "#facc15"
+            status = "MODERATE OCCUPANCY"
+
+        else:
+            color = "#22c55e"
+            status = "LOW OCCUPANCY"
+
+        progress = max(0, min(100, utilization))
+
+        st.markdown(f"""
+<div class="floor-card"
+style="border-left:3px solid {color};">
+
+<div class="floor-number">{floor}</div>
+
+<div class="floor-name">{usage}</div>
+
+<div style="display:flex;
+justify-content:space-between;
+align-items:center;">
+
+<span class="floor-details">
+{occupants} / {capacity} people
+</span>
+
+<span style="color:{color};
+font-size:22px;font-weight:700;">
+{utilization:.1f}%
+</span>
+
+</div>
+
+<div class="floor-progress">
+<div style="width:{progress}%;
+height:100%;background:{color};">
+</div>
+</div>
+
+<div style="color:{color};
+font-size:11px;font-weight:700;">
+● {status}
+</div>
+
+<div class="floor-details">
+Lighting demand:
+<span style="color:#38bdf8;">
+{lighting:.2f} kW
+</span>
+</div>
+
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div style="display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:25px;
+background:#111c30;
+padding:15px;
+border-radius:10px;
+border:1px solid #263449;">
+
+<span style="color:#22c55e;">
+● LOW — Below 40%
+</span>
+
+<span style="color:#facc15;">
+● MODERATE — 40% to below 80%
+</span>
+
+<span style="color:#ef4444;">
+● HIGH — 80% and above
+</span>
+
+</div>
+""", unsafe_allow_html=True)
+
+st.caption(
+    "Floor colours represent simulated occupancy "
+    "utilization. Furniture and human figures "
+    "are illustrative architectural representations."
 )
+
 
 # ==================================================
 # FLOOR OCCUPANCY DETAILS
