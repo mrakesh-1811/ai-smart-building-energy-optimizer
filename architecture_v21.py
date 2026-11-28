@@ -132,100 +132,410 @@ def cuboid(fig, x, y, z, w, d, h,
 
 def architectural_building(data, hour):
 
+ 
+# ==================================================
+# INTERIOR FURNITURE
+# ==================================================
+
+def desk(fig, x, y, z):
+
+    # Table surface
+    cuboid(fig, x, y, z + 0.8,
+           1.4, 0.8, 0.12, "#a78b6b")
+
+    # Table legs
+    for dx in [0.05, 1.25]:
+        for dy in [0.05, 0.65]:
+            cuboid(fig, x + dx, y + dy, z,
+                   0.1, 0.1, 0.8, "#64748b")
+
+    # Computer monitor
+    cuboid(fig, x + 0.4, y + 0.55, z + 0.92,
+           0.65, 0.12, 0.45, "#172554")
+
+    # Chair
+    cuboid(fig, x + 0.4, y - 0.65, z + 0.4,
+           0.55, 0.55, 0.15, "#475569")
+
+    cuboid(fig, x + 0.4, y - 0.65, z + 0.55,
+           0.55, 0.12, 0.6, "#334155")
+
+
+def bed(fig, x, y, z, hospital=False):
+
+    # Bed frame
+    cuboid(fig, x, y, z,
+           1.4, 2.2, 0.4, "#94a3b8")
+
+    # Mattress
+    cuboid(fig, x, y, z + 0.4,
+           1.4, 2.2, 0.22, "#f1f5f9")
+
+    # Blanket
+    cuboid(fig, x + 0.05, y + 0.05, z + 0.62,
+           1.3, 1.5, 0.08,
+           "#67e8f9" if hospital else "#818cf8")
+
+    # Pillow
+    cuboid(fig, x + 0.25, y + 1.65, z + 0.62,
+           0.9, 0.4, 0.12, "#ffffff")
+
+
+def sofa(fig, x, y, z):
+
+    cuboid(fig, x, y, z,
+           2.2, 0.9, 0.45, "#64748b")
+
+    cuboid(fig, x, y + 0.7, z + 0.45,
+           2.2, 0.2, 0.65, "#475569")
+
+    for dx in [0, 2.0]:
+        cuboid(fig, x + dx, y, z + 0.45,
+               0.2, 0.9, 0.3, "#475569")
+
+
+def meeting_table(fig, x, y, z):
+
+    cuboid(fig, x, y, z + 0.8,
+           3.5, 1.4, 0.15, "#a78b6b")
+
+    for dx in [0.2, 3.1]:
+        cuboid(fig, x + dx, y + 0.2, z,
+               0.2, 1.0, 0.8, "#64748b")
+
+    for dx in [0.2, 1.4, 2.6]:
+
+        cuboid(fig, x + dx, y - 0.7, z + 0.4,
+               0.6, 0.6, 0.2, "#334155")
+
+        cuboid(fig, x + dx, y + 1.6, z + 0.4,
+               0.6, 0.6, 0.2, "#334155")
+
+
+def person(fig, x, y, z, color, label):
+
+    # Body
+    cuboid(fig, x, y, z + 0.55,
+           0.3, 0.22, 0.65, color, label)
+
+    # Head
+    cuboid(fig, x + 0.04, y, z + 1.2,
+           0.22, 0.22, 0.25, "#e8b894", label)
+
+    # Legs
+    for dx in [0, 0.18]:
+        cuboid(fig, x + dx, y, z,
+               0.12, 0.2, 0.55, "#334155")
+
+
+# ==================================================
+# TRANSPARENT ARCHITECTURAL DIGITAL TWIN
+# ==================================================
+
+def architectural_building(data, hour):
+
     fig = go.Figure()
 
-    selected = data[data["hour"] == hour]
+    selected = data[
+        data["hour"] == hour
+    ].reset_index(drop=True)
 
-    # Foundation
+    # Building foundation
     cuboid(fig, -1, -1, -0.4,
            14, 10, 0.4, "#64748b")
 
-    for i, (_, row) in enumerate(selected.iterrows()):
+    for i, row in selected.iterrows():
 
         z = i * 3.4
 
         utilization = row["utilization"]
+        occupants = int(row["occupants"])
+        capacity = int(row["capacity"])
+        usage = row["usage"]
 
+        # Dynamic occupancy status
         if utilization >= 80:
+
             color = "#ef4444"
+            status = "HIGH OCCUPANCY"
+
         elif utilization >= 40:
+
             color = "#eab308"
+            status = "MODERATE OCCUPANCY"
+
         else:
+
             color = "#22c55e"
+            status = "LOW OCCUPANCY"
 
         info = (
-            f"{row['floor']} - {row['usage']}"
-            f"<br>Occupants: {row['occupants']}"
-            f"<br>Capacity: {row['capacity']}"
+            f"<b>{row['floor']} - {usage}</b>"
+            f"<br>Status: {status}"
+            f"<br>Occupants: {occupants}"
+            f"<br>Capacity: {capacity}"
             f"<br>Utilization: {utilization:.1f}%"
-            f"<br>Lighting: {row['lighting_kw']:.2f} kW"
+            f"<br>Lighting: "
+            f"{row['lighting_kw']:.2f} kW"
         )
 
-        # Main concrete structure
+        # ==========================================
+        # COLOUR-CODED FLOOR SLAB
+        # ==========================================
+
         cuboid(fig, 0, 0, z,
-               12, 8, 3.1, "#cbd5e1", info)
+               12, 8, 0.22,
+               color, info, 0.85)
 
-        # Floor slab
-        cuboid(fig, -0.15, -0.15, z+3.1,
-               12.3, 8.3, 0.3, "#94a3b8")
+        floor_z = z + 0.22
 
-        # Front windows
-        for x in [0.6, 2.9, 5.2, 7.5, 9.8]:
+        # ==========================================
+        # STRUCTURAL COLUMNS
+        # ==========================================
 
-            cuboid(fig, x, -0.08, z+0.6,
-                   1.6, 0.1, 2.0,
-                   color, info)
+        for x in [0, 5.85, 11.7]:
+            for y in [0, 7.7]:
 
-        # Side windows
-        for y in [0.7, 3.0, 5.3]:
+                cuboid(
+                    fig, x, y, floor_z,
+                    0.3, 0.3, 3.18,
+                    "#94a3b8"
+                )
 
-            cuboid(fig, 12, y, z+0.6,
-                   0.1, 1.5, 2.0,
-                   color, info)
+        # ==========================================
+        # TRANSPARENT GLASS WALLS
+        # ==========================================
 
-        # Structural columns
-        for x in [0, 4, 8, 11.7]:
+        glass = "#67e8f9"
 
-            cuboid(fig, x, -0.12, z,
-                   0.3, 0.25, 3.1,
-                   "#475569")
+        # Front wall
+        cuboid(fig, 0, 0, floor_z,
+               12, 0.05, 3.18,
+               glass, "", 0.06)
 
-    # Main entrance
-    cuboid(fig, 4.8, -0.2, 0,
-           2.4, 0.25, 2.7, "#164e63")
+        # Rear wall
+        cuboid(fig, 0, 7.95, floor_z,
+               12, 0.05, 3.18,
+               glass, "", 0.10)
 
-    # Entrance steps
-    cuboid(fig, 4.3, -0.9, -0.15,
-           3.4, 0.9, 0.15, "#94a3b8")
+        # Left wall
+        cuboid(fig, 0, 0, floor_z,
+               0.05, 8, 3.18,
+               glass, "", 0.08)
 
-    # Rooftop
-    cuboid(fig, -0.2, -0.2, 17,
-           12.4, 8.4, 0.3, "#64748b")
+        # Right wall
+        cuboid(fig, 11.95, 0, floor_z,
+               0.05, 8, 3.18,
+               glass, "", 0.08)
 
-    # Rooftop equipment
-    cuboid(fig, 8, 4, 17.3,
-           2.5, 2, 1.2, "#94a3b8",
-           "Illustrative rooftop HVAC equipment")
+        # ==========================================
+        # INTERIOR FURNITURE
+        # ==========================================
 
-    # Decorative solar panels
-    for x in [1, 3.2, 5.4]:
+        usage_lower = usage.lower()
 
-        cuboid(fig, x, 1, 17.5,
-               1.8, 3, 0.15, "#1e40af",
-               "Illustrative rooftop solar panel")
+        if any(word in usage_lower for word in [
+            "residential", "patient", "specialized"
+        ]):
+
+            for x in [1, 4, 7, 10]:
+
+                bed(
+                    fig, x, 4, floor_z,
+                    hospital=(
+                        "residential" not in usage_lower
+                    )
+                )
+
+            if "residential" in usage_lower:
+                sofa(fig, 1, 1, floor_z)
+
+        elif any(word in usage_lower for word in [
+            "reception", "lobby", "common area"
+        ]):
+
+            sofa(fig, 1, 5, floor_z)
+            sofa(fig, 5, 5, floor_z)
+            sofa(fig, 9, 5, floor_z)
+
+            cuboid(fig, 4, 2, floor_z,
+                   4, 1.2, 1.1,
+                   "#a78b6b")
+
+        elif any(word in usage_lower for word in [
+            "conference", "meeting", "seminar"
+        ]):
+
+            meeting_table(fig, 1, 3, floor_z)
+            meeting_table(fig, 7, 3, floor_z)
+
+        else:
+
+            # Office, classroom, library
+            # or laboratory workstations
+
+            for x in [1, 4, 7, 10]:
+                for y in [2, 5]:
+
+                    desk(fig, x, y, floor_z)
+
+        # ==========================================
+        # REPRESENTATIVE OCCUPANT FIGURES
+        # ==========================================
+
+        # Up to eight representative figures.
+        # The exact count is shown in the label.
+
+        visible_people = min(
+            8,
+            int(np.ceil(utilization / 100 * 8))
+        )
+
+        for p in range(visible_people):
+
+            px = 1.3 + (p % 4) * 2.8
+            py = 0.8 + (p // 4) * 2.8
+
+            person(
+                fig, px, py, floor_z,
+                color, info
+            )
+
+        # ==========================================
+        # FLOATING FLOOR INFORMATION
+        # ==========================================
+
+        fig.add_trace(go.Scatter3d(
+
+            x=[13.0],
+            y=[0],
+            z=[z + 1.6],
+
+            mode="markers+text",
+
+            text=[
+                f"{row['floor']} | {usage}"
+                f"<br>{occupants}/{capacity} people"
+                f"<br>{utilization:.1f}% | {status}"
+            ],
+
+            textposition="middle right",
+
+            textfont=dict(
+                color=color,
+                size=12
+            ),
+
+            marker=dict(
+                size=5,
+                color=color
+            ),
+
+            hovertext=[info],
+            hoverinfo="text",
+            showlegend=False
+
+        ))
+
+    # ==============================================
+    # TRANSPARENT ROOFTOP
+    # ==============================================
+
+    cuboid(fig, 0, 0, 17,
+           12, 8, 0.2,
+           "#94a3b8", "", 0.18)
+
+    # ==============================================
+    # OCCUPANCY LEGEND
+    # ==============================================
+
+    for label, color in [
+
+        ("Low: below 40%", "#22c55e"),
+        ("Moderate: 40% to below 80%", "#eab308"),
+        ("High: 80% and above", "#ef4444")
+
+    ]:
+
+        fig.add_trace(go.Scatter3d(
+
+            x=[None],
+            y=[None],
+            z=[None],
+
+            mode="markers",
+
+            marker=dict(
+                size=8,
+                color=color
+            ),
+
+            name=label,
+            showlegend=True
+
+        ))
+
+    # ==============================================
+    # CAMERA AND DISPLAY SETTINGS
+    # ==============================================
 
     fig.update_layout(
+
         template="plotly_dark",
-        height=650,
-        margin=dict(l=0, r=0, t=20, b=0),
+
+        title=dict(
+            text=(
+                "TRANSPARENT ARCHITECTURAL DIGITAL TWIN"
+                f"<br><sup>Occupancy simulation | "
+                f"{hour:02d}:00</sup>"
+            ),
+            font=dict(
+                size=19,
+                color="#22d3ee"
+            )
+        ),
+
+        height=780,
+
+        paper_bgcolor="#080e1c",
+
+        margin=dict(
+            l=0, r=0, t=75, b=40
+        ),
+
+        legend=dict(
+            orientation="h",
+            x=0,
+            y=-0.03
+        ),
 
         scene=dict(
+
+            bgcolor="#080e1c",
+
             aspectmode="data",
-            xaxis=dict(visible=False),
-            yaxis=dict(visible=False),
-            zaxis=dict(visible=False),
+
+            xaxis=dict(
+                visible=False,
+                range=[-1, 20]
+            ),
+
+            yaxis=dict(
+                visible=False
+            ),
+
+            zaxis=dict(
+                visible=False
+            ),
+
             camera=dict(
-                eye=dict(x=1.8, y=-2.2, z=1.3)
+
+                eye=dict(
+                    x=1.9,
+                    y=-2.5,
+                    z=1.4
+                )
+
             )
         )
     )
