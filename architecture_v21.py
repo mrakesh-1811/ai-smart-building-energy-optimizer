@@ -130,7 +130,7 @@ def cuboid(fig, x, y, z, w, d, h,
     ))
 
 
-def architectural_building(data, hour):
+
 
  
 # ==================================================
