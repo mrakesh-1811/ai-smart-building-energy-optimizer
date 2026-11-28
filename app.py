@@ -291,7 +291,45 @@ occupancy_rate = (
 )
 
 lighting_demand = current["lighting_kw"].sum()
+current = current.copy()
 
+current["Occupancy Status"] = current[
+    "utilization"
+].apply(
+    lambda value:
+    "🔴 High" if value >= 80 else
+    "🟡 Moderate" if value >= 40 else
+    "🟢 Low"
+)
+
+st.subheader("Live Simulated Occupancy Status")
+
+low = (current["utilization"] < 40).sum()
+
+moderate = (
+    (current["utilization"] >= 40) &
+    (current["utilization"] < 80)
+).sum()
+
+high = (current["utilization"] >= 80).sum()
+
+a, b, c = st.columns(3)
+
+a.metric("🟢 Low Occupancy Floors", int(low))
+b.metric("🟡 Moderate Occupancy Floors", int(moderate))
+c.metric("🔴 High Occupancy Floors", int(high))
+
+st.dataframe(
+    current[[
+        "floor",
+        "usage",
+        "occupants",
+        "capacity",
+        "Occupancy Status"
+    ]],
+    hide_index=True,
+    use_container_width=True
+)
 # ==================================================
 # OCCUPANCY TYPE INFORMATION
 # ==================================================
